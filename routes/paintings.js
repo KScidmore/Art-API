@@ -6,32 +6,59 @@ year ranges, and relations by gallery, artist, genre, and era.
 
 const handlePaintings = (app, supabase) =>{
 
-    function attachGenres(rows = []) {
-        return rows.map((row) => {
-            const { paintingGenres, ...painting } = row;
-            const genres = (paintingGenres ?? [])
-                .map((link) => link?.genres)
-                .filter(Boolean);
+app.get('/api/paintings', async (req, res) => {
+    const [paintingsRes, linksRes, genresRes] = await Promise.all([
+        supabase
+            .from('paintings')
+            .select('*, artists(*), galleries(*)')
+            .order('title', { ascending: true }),
+        supabase
+            .from('paintingGenres')
+            .select('*'),
+        supabase
+            .from('genres')
+            .select('*'),
+    ]);
 
-            return {
-                ...painting,
-                genres,
-            };
-    });
+    if (paintingsRes.error) {
+        return res.status(400).json({ error: paintingsRes.error.message });
+    }
+    if (linksRes.error) {
+        return res.status(400).json({ error: linksRes.error.message });
+    }
+    if (genresRes.error) {
+        return res.status(400).json({ error: genresRes.error.message });
     }
 
-    app.get('/api/paintings', async (req, res) => {
-        const { data, error } = await supabase
-            .from('paintings')
-            .select('*, artists(*), galleries(*), paintingGenres(genres(*))')
-            .order('title', { ascending: true });
+    const genreById = new Map();
+    for (const genre of genresRes.data ?? []) {
+        // Match your primary key name on genres (e.g. genre.genreId or genre.genreID)
+        genreById.set(genre.genreID ?? genre.genreId ?? genre.id, genre);
+    }
 
-        if (error) {
-            return res.status(400).json({ error: error.message });
-        }
+    const genresByPaintingId = new Map();
+    for (const link of linksRes.data ?? []) {
+        // Match your foreign key column names on paintingGenres
+        const pId = link.paintingId ?? link.paintingID;
+        const gId = link.genreId ?? link.genreID;
+        const genre = genreById.get(gId);
+        if (!pId || !genre) continue;
 
-        return res.json(attachGenres(data));
+        const list = genresByPaintingId.get(pId) ?? [];
+        list.push(genre);
+        genresByPaintingId.set(pId, list);
+    }
+
+    const combined = (paintingsRes.data ?? []).map((painting) => {
+        const pId = painting.paintingId ?? painting.paintingID;
+        return {
+            ...painting,
+            genres: genresByPaintingId.get(pId) ?? [],
+        };
     });
+
+    return res.json(combined);
+});
 
     /*
      GET /api/paintings/single/:paintingId
