@@ -4,7 +4,10 @@
  Initializes Express, configures the Supabase client, mounts all API routes, and starts the server listener.
  */ 
 const express = require('express');
+const cors = require('cors');
 const app = express();
+
+app.use(cors({origin: ['http://localhost:5173'],}));
 
 // Initialize the Supabase client
 const supa = require('@supabase/supabase-js');

@@ -6,6 +6,33 @@ year ranges, and relations by gallery, artist, genre, and era.
 
 const handlePaintings = (app, supabase) =>{
 
+    function attachGenres(rows = []) {
+        return rows.map((row) => {
+            const { paintingGenres, ...painting } = row;
+            const genres = (paintingGenres ?? [])
+                .map((link) => link?.genres)
+                .filter(Boolean);
+
+            return {
+                ...painting,
+                genres,
+            };
+    });
+    }
+
+    app.get('/api/paintings', async (req, res) => {
+        const { data, error } = await supabase
+            .from('paintings')
+            .select('*, artists(*), galleries(*), paintingGenres(genres(*))')
+            .order('title', { ascending: true });
+
+        if (error) {
+            return res.status(400).json({ error: error.message });
+        }
+
+        return res.json(attachGenres(data));
+    });
+
     /*
      GET /api/paintings/single/:paintingId
      Returns just the specified painting.
