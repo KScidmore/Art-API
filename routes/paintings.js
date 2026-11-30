@@ -13,7 +13,7 @@ app.get('/api/paintings', async (req, res) => {
             .select('*, artists(*), galleries(*)')
             .order('title', { ascending: true }),
         supabase
-            .from('paintingGenres')
+            .from('paintinggenres')
             .select('*'),
         supabase
             .from('genres')
