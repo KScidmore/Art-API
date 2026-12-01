@@ -13,7 +13,8 @@ const handleGalleries = (app, supabase) =>{
 
         const {data, error} = await supabase
             .from('galleries')
-            .select();
+            .select()
+            .order('galleryName', {ascending: true});
         
         if (error) {
 
