@@ -15,6 +15,7 @@ const handleArtists = (app, supabase) =>{
         const {data, error} = await supabase
             .from('artists')
             .select();
+            .order('firstName', {ascending: true});
         
         if (error) {
 
